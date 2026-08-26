@@ -4,716 +4,3494 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>نظام متابعة الأقساط الذكي - مباشر</title>
+
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+  />
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore-compat.js"></script>
+
   <style>
-    body { font-family: 'Tajawal', sans-serif; }
+    body {
+      font-family: 'Tajawal', sans-serif;
+    }
+
     .card-shadow {
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.02);
+      box-shadow:
+        0 10px 25px -5px rgba(0, 0, 0, 0.04),
+        0 8px 10px -6px rgba(0, 0, 0, 0.02);
     }
+
     @keyframes pulse-ring {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      50% { transform: scale(1.1); opacity: 0.4; }
-      100% { transform: scale(0.95); opacity: 0.8; }
+      0% {
+        transform: scale(0.95);
+        opacity: 0.8;
+      }
+
+      50% {
+        transform: scale(1.1);
+        opacity: 0.4;
+      }
+
+      100% {
+        transform: scale(0.95);
+        opacity: 0.8;
+      }
     }
-    .pulse-live { animation: pulse-ring 2s infinite ease-in-out; }
+
+    .pulse-live {
+      animation: pulse-ring 2s infinite ease-in-out;
+    }
+
+    .login-spinner {
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255,255,255,.35);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
     @media print {
-      header, #adminControlSection, #beneficiarySection, #adminPendingNotifications, .no-print { display: none !important; }
-      body { background: white; }
+      header,
+      #adminControlSection,
+      #beneficiarySection,
+      #adminPendingNotifications,
+      #loginScreen,
+      .no-print {
+        display: none !important;
+      }
+
+      body {
+        background: white;
+      }
     }
   </style>
 </head>
+
 <body class="bg-[#f8fafc] text-slate-800 min-h-screen pb-20 antialiased select-none">
 
-  <header class="bg-white/90 sticky top-0 z-40 border-b border-slate-200/80 backdrop-blur-md">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm relative">
-          <i class="fa-solid fa-receipt text-xl"></i>
-          <span class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white pulse-live"></span>
+  <!-- =========================================================
+       LOGIN SCREEN
+  ========================================================== -->
+
+  <div
+    id="loginScreen"
+    class="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center p-5"
+  >
+    <div class="w-full max-w-md">
+
+      <div class="text-center mb-7">
+        <div
+          class="w-16 h-16 mx-auto rounded-3xl bg-indigo-500/10 border border-indigo-400/20 flex items-center justify-center text-indigo-400 mb-4"
+        >
+          <i class="fa-solid fa-receipt text-2xl"></i>
         </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-black text-slate-900 text-base" id="headerProductTitle">متابعة السداد</h1>
-            <span id="roleIndicator" class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">المسؤول</span>
-          </div>
-          <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> متصل لايف ومحدث
+
+        <h1 class="text-white text-2xl font-black">
+          متابعة السداد
+        </h1>
+
+        <p class="text-slate-400 text-sm mt-2">
+          نظام متابعة الأقساط المباشر
+        </p>
+      </div>
+
+      <div class="bg-white rounded-[2rem] p-6 shadow-2xl">
+
+        <div class="mb-5">
+          <h2 class="font-black text-slate-900 text-lg">
+            تسجيل الدخول
+          </h2>
+
+          <p class="text-xs text-slate-400 mt-1">
+            استخدم البريد الإلكتروني وكلمة المرور المسجلة في النظام.
           </p>
         </div>
-      </div>
-      <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 no-print">
-        <button onclick="requestAdminAccess()" id="btnAdmin" class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-1.5">
-          <i class="fa-solid fa-lock text-[10px]"></i> المسؤول
-        </button>
-        <button onclick="switchRole('beneficiary')" id="btnBeneficiary" class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800">
-          المستفيد
-        </button>
+
+        <form onsubmit="loginUser(event)" class="space-y-4">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">
+              البريد الإلكتروني
+            </label>
+
+            <div class="relative">
+              <i
+                class="fa-solid fa-envelope absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+              ></i>
+
+              <input
+                id="loginEmail"
+                type="email"
+                autocomplete="email"
+                required
+                placeholder="example@email.com"
+                class="w-full pr-10 pl-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1.5">
+              كلمة المرور
+            </label>
+
+            <div class="relative">
+              <i
+                class="fa-solid fa-lock absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"
+              ></i>
+
+              <input
+                id="loginPassword"
+                type="password"
+                autocomplete="current-password"
+                required
+                placeholder="••••••••"
+                class="w-full pr-10 pl-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <button
+            id="loginButton"
+            type="submit"
+            class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm transition-all shadow-sm"
+          >
+            <span id="loginButtonText">
+              تسجيل الدخول
+            </span>
+          </button>
+
+        </form>
+
+        <div
+          id="loginError"
+          class="hidden mt-4 bg-rose-50 border border-rose-100 text-rose-600 rounded-xl p-3 text-xs font-bold"
+        ></div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 text-center">
+          <p class="text-[10px] text-slate-400">
+            اتصال آمن عبر Firebase Authentication
+          </p>
+        </div>
+
       </div>
     </div>
-  </header>
+  </div>
 
-  <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
-    <section id="adminPendingNotifications" class="space-y-3 no-print hidden">
-      <div class="bg-amber-50 border border-amber-200 rounded-3xl p-5 card-shadow space-y-3">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2 text-amber-800 font-black text-sm">
-            <i class="fa-solid fa-bell animate-bounce text-amber-600"></i>
-            <span>طلبات سداد جديدة بانتظار اعتمادك</span>
-          </div>
-          <span id="pendingCountBadge" class="bg-amber-200 text-amber-900 text-xs font-bold px-2 py-0.5 rounded-full">1 طلب</span>
-        </div>
-        <div id="pendingList" class="space-y-2"></div>
-      </div>
-    </section>
 
-    <div class="bg-white rounded-3xl p-6 border border-slate-200/90 card-shadow relative overflow-hidden">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-        <div>
-          <div class="flex items-center gap-2 text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1">
-            <i class="fa-solid fa-bag-shopping"></i>
-            <span id="displayProductName">منتج غير محدد</span>
-          </div>
-          <div class="flex items-baseline gap-2">
-            <span class="text-4xl font-black text-slate-900" id="statPaid">0</span>
-            <span class="text-slate-400 font-bold">/ <span id="statTotal">0</span> ر.س</span>
-          </div>
-        </div>
-        <div class="flex items-center sm:flex-col sm:items-end justify-between bg-slate-50 p-3 sm:p-0 rounded-2xl sm:bg-transparent">
-          <span class="text-xs font-bold text-slate-400">نسبة السداد</span>
-          <span class="text-3xl font-black text-emerald-600" id="statPercent">0%</span>
-        </div>
-      </div>
+  <!-- =========================================================
+       MAIN APPLICATION
+  ========================================================== -->
 
-      <div class="mt-5 space-y-3">
-        <div class="w-full bg-slate-100 rounded-full h-4 p-1 border border-slate-200/60 overflow-hidden">
-          <div id="progressBar" class="bg-gradient-to-l from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-700 shadow-sm" style="width: 0%"></div>
-        </div>
-        <div class="flex justify-between text-[11px] font-bold text-slate-400 px-1">
-          <span id="m25" class="transition-colors">🥉 25%</span>
-          <span id="m50" class="transition-colors">🥈 نصف المبلغ</span>
-          <span id="m75" class="transition-colors">🥇 75%</span>
-          <span id="m100" class="transition-colors">🏆 تم السداد</span>
-        </div>
-      </div>
+  <div id="mainApp" class="hidden">
 
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-2">
-        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
-          <span class="text-[11px] font-bold text-slate-400 block">المبلغ المتبقي</span>
-          <span class="text-base font-black text-rose-500 mt-1 block" id="statRemaining">0 ر.س</span>
-        </div>
-        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
-          <span class="text-[11px] font-bold text-slate-400 block">الأيام المدفوعة</span>
-          <span class="text-base font-black text-slate-800 mt-1 block" id="statPaidDays">0 يوم</span>
-        </div>
-        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
-          <span class="text-[11px] font-bold text-slate-400 block">أيام التعثر</span>
-          <span class="text-base font-black text-amber-500 mt-1 block" id="statMissedDays">0 يوم</span>
-        </div>
-        <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
-          <span class="text-[11px] font-bold text-slate-400 block">التاريخ المتوقع</span>
-          <span class="text-base font-black text-indigo-600 mt-1 block" id="statFinishDate">--</span>
-        </div>
-      </div>
+    <header class="bg-white/90 sticky top-0 z-40 border-b border-slate-200/80 backdrop-blur-md">
+      <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
 
-      <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs no-print">
-        <span class="flex items-center gap-1.5 font-bold text-amber-600">
-          <i class="fa-solid fa-fire text-amber-500"></i> الالتزام المتواصل: <span id="statStreak">0</span> أيام متتالية
-        </span>
-        <div class="flex items-center gap-2">
-          <button onclick="window.print()" class="text-slate-600 hover:text-slate-900 font-bold flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-            <i class="fa-solid fa-print text-xs"></i> طباعة / PDF
-          </button>
-          <button onclick="shareSummaryWhatsApp()" class="text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100">
-            <i class="fa-brands fa-whatsapp text-sm"></i> مشاركة واتساب
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <section id="beneficiarySection" class="hidden space-y-4 no-print">
-      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 card-shadow">
-        <div>
-          <h3 class="font-black text-slate-800 text-sm flex items-center gap-2">
-            <i class="fa-solid fa-paper-plane text-indigo-600"></i> تأكيد تحويل اليوم
-          </h3>
-          <p class="text-xs text-slate-500 mt-1">هل قمت بتحويل القسط اليومي؟ اضغط لإرسال طلب تأكيد للمسؤول فوراً.</p>
-        </div>
-        <button onclick="openBeneficiaryPayModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-sm transition-all active:scale-95 whitespace-nowrap flex items-center justify-center gap-2">
-          <i class="fa-solid fa-circle-check"></i> إرسال إشعار السداد
-        </button>
-      </div>
-
-      <div class="bg-white rounded-3xl p-5 border border-slate-200/90 card-shadow space-y-3">
-        <h3 class="font-black text-slate-800 text-xs flex items-center gap-2">
-          <i class="fa-solid fa-calculator text-teal-600"></i> حاسبة تسريع السداد الذكية
-        </h3>
-        <p class="text-xs text-slate-500">جرب زيادة القسط اليومي لترى كم يوماً ستوفر وتاريخ انتهائك الجديد:</p>
         <div class="flex items-center gap-3">
-          <input type="range" id="simRate" min="1" max="20" value="1" oninput="runSimulation()" class="w-full accent-indigo-600 cursor-pointer" />
-          <span class="text-xs font-black bg-indigo-50 text-indigo-700 px-3 py-1 rounded-xl border border-indigo-100 whitespace-nowrap" id="simRateDisplay">1 ر.س/يوم</span>
+
+          <div
+            class="w-11 h-11 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shadow-sm relative"
+          >
+            <i class="fa-solid fa-receipt text-xl"></i>
+
+            <span
+              class="absolute -top-1 -right-1 w-3.5 h-3.5 bg-emerald-500 rounded-full border-2 border-white pulse-live"
+            ></span>
+          </div>
+
+          <div>
+
+            <div class="flex items-center gap-2">
+
+              <h1
+                class="font-black text-slate-900 text-base"
+                id="headerProductTitle"
+              >
+                متابعة السداد
+              </h1>
+
+              <span
+                id="roleIndicator"
+                class="text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700"
+              >
+                المسؤول
+              </span>
+
+            </div>
+
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5">
+
+              <span
+                id="connectionDot"
+                class="w-2 h-2 rounded-full bg-emerald-500"
+              ></span>
+
+              <span id="connectionText">
+                متصل لايف ومحدث
+              </span>
+
+            </p>
+
+          </div>
+
         </div>
-        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center justify-between text-xs">
-          <span class="text-slate-500">المدة المتبقية بالخطة المقترحة:</span>
-          <span class="font-bold text-teal-700" id="simResultDays">--</span>
-        </div>
-      </div>
-    </section>
 
-    <section id="adminControlSection" class="space-y-3 no-print">
-      <div class="flex items-center justify-between px-1">
-        <h2 class="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-          <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i> لوحة التحكم والتسجيل المباشر
-        </h2>
-        <span class="text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">صلاحيات التعديل نشطة</span>
-      </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <button onclick="quickPayDefault()" class="bg-white hover:bg-emerald-50/50 border border-slate-200/90 hover:border-emerald-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95">
-          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <i class="fa-solid fa-calendar-check text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-slate-500 block">تسجيل اليوم</span>
-          <span class="text-sm font-black text-slate-800" id="btnDefaultPayText">+1 ر.س</span>
-        </button>
-
-        <button onclick="openCustomPayModal()" class="bg-white hover:bg-indigo-50/50 border border-slate-200/90 hover:border-indigo-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95">
-          <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <i class="fa-solid fa-hand-holding-dollar text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-slate-500 block">مبلغ مرن</span>
-          <span class="text-sm font-black text-slate-800">دفعة مخصصة</span>
-        </button>
-
-        <button onclick="openRewardModal()" class="bg-white hover:bg-teal-50/50 border border-slate-200/90 hover:border-teal-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95">
-          <div class="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <i class="fa-solid fa-gift text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-slate-500 block">مكافأة تشجيع</span>
-          <span class="text-sm font-black text-slate-800">خصم من المتبقي</span>
-        </button>
-
-        <button onclick="openMissedOrExcusedModal()" class="bg-white hover:bg-amber-50/50 border border-slate-200/90 hover:border-amber-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95">
-          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <i class="fa-solid fa-pause text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-slate-500 block">تعثر / إعفاء</span>
-          <span class="text-sm font-black text-slate-800">تأجيل اليوم</span>
-        </button>
-
-        <button onclick="openSettingsModal()" class="bg-white hover:bg-slate-100 border border-slate-200/90 hover:border-slate-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95 col-span-2 sm:col-span-1">
-          <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform">
-            <i class="fa-solid fa-sliders text-lg"></i>
-          </div>
-          <span class="text-xs font-bold text-slate-500 block">البيانات والنسخ</span>
-          <span class="text-sm font-black text-slate-800">إعدادات الخطة</span>
-        </button>
-      </div>
-    </section>
-
-    <section class="bg-white rounded-3xl p-6 border border-slate-200/90 card-shadow space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600">
-            <i class="fa-solid fa-list-check"></i>
+
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 no-print">
+
+            <button
+              onclick="requestAdminAccess()"
+              id="btnAdmin"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-lock text-[10px]"></i>
+              المسؤول
+            </button>
+
+            <button
+              onclick="switchRole('beneficiary')"
+              id="btnBeneficiary"
+              class="px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800"
+            >
+              المستفيد
+            </button>
+
           </div>
-          <h3 class="font-black text-slate-800 text-sm">سجل العمليات اليومية</h3>
-        </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto no-print">
-          <button onclick="setFilter('all')" id="filterAll" class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-900 text-white transition-all">الكل</button>
-          <button onclick="setFilter('paid')" id="filterPaid" class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">المدفوع فقط</button>
-          <button onclick="setFilter('missed')" id="filterMissed" class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">الفائت</button>
-          <button onclick="setFilter('excused')" id="filterExcused" class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">المعفى عنه</button>
-        </div>
-      </div>
-      <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1" id="historyListContainer"></div>
-    </section>
-  </main>
 
-  <div id="beneficiaryModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-slate-200 space-y-4">
-      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-        <h3 class="font-black text-slate-800 text-sm">إرسال إشعار تحويل</h3>
-        <button onclick="closeBeneficiaryModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="space-y-3 text-xs font-bold text-slate-600">
-        <div>
-          <label class="block mb-1">المبلغ المحول (ر.س):</label>
-          <input type="number" id="benPayAmount" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
+          <button
+            onclick="logoutUser()"
+            title="تسجيل الخروج"
+            class="no-print w-9 h-9 rounded-xl bg-slate-100 text-slate-500 hover:bg-rose-50 hover:text-rose-500 border border-slate-200 transition-all"
+          >
+            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+          </button>
+
         </div>
-        <div>
-          <label class="block mb-1">ملاحظة أو رسالة (اختياري):</label>
-          <input type="text" id="benPayNote" placeholder="تم التحويل عبر الراجحي مثلاً" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
-        </div>
+
       </div>
-      <button onclick="submitBeneficiaryNotification()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm">إرسال الإشعار للمسؤول الآن</button>
-    </div>
+    </header>
+
+
+    <main class="max-w-4xl mx-auto px-4 mt-6 space-y-6">
+
+
+      <!-- =====================================================
+           ADMIN NOTIFICATIONS
+      ====================================================== -->
+
+      <section
+        id="adminPendingNotifications"
+        class="space-y-3 no-print hidden"
+      >
+
+        <div
+          class="bg-amber-50 border border-amber-200 rounded-3xl p-5 card-shadow space-y-3"
+        >
+
+          <div class="flex items-center justify-between">
+
+            <div class="flex items-center gap-2 text-amber-800 font-black text-sm">
+
+              <i class="fa-solid fa-bell animate-bounce text-amber-600"></i>
+
+              <span>
+                طلبات سداد جديدة بانتظار اعتمادك
+              </span>
+
+            </div>
+
+            <span
+              id="pendingCountBadge"
+              class="bg-amber-200 text-amber-900 text-xs font-bold px-2 py-0.5 rounded-full"
+            >
+              0 طلب
+            </span>
+
+          </div>
+
+          <div id="pendingList" class="space-y-2"></div>
+
+        </div>
+
+      </section>
+
+
+      <!-- =====================================================
+           SUMMARY CARD
+      ====================================================== -->
+
+      <div
+        class="bg-white rounded-3xl p-6 border border-slate-200/90 card-shadow relative overflow-hidden"
+      >
+
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100"
+        >
+
+          <div>
+
+            <div
+              class="flex items-center gap-2 text-xs font-bold text-indigo-600 uppercase tracking-wider mb-1"
+            >
+
+              <i class="fa-solid fa-bag-shopping"></i>
+
+              <span id="displayProductName">
+                منتج غير محدد
+              </span>
+
+            </div>
+
+            <div class="flex items-baseline gap-2">
+
+              <span
+                class="text-4xl font-black text-slate-900"
+                id="statPaid"
+              >
+                0
+              </span>
+
+              <span class="text-slate-400 font-bold">
+                /
+                <span id="statTotal">0</span>
+                ر.س
+              </span>
+
+            </div>
+
+          </div>
+
+          <div
+            class="flex items-center sm:flex-col sm:items-end justify-between bg-slate-50 p-3 sm:p-0 rounded-2xl sm:bg-transparent"
+          >
+
+            <span class="text-xs font-bold text-slate-400">
+              نسبة السداد
+            </span>
+
+            <span
+              class="text-3xl font-black text-emerald-600"
+              id="statPercent"
+            >
+              0%
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div class="mt-5 space-y-3">
+
+          <div
+            class="w-full bg-slate-100 rounded-full h-4 p-1 border border-slate-200/60 overflow-hidden"
+          >
+
+            <div
+              id="progressBar"
+              class="bg-gradient-to-l from-emerald-500 to-teal-400 h-full rounded-full transition-all duration-700 shadow-sm"
+              style="width: 0%"
+            ></div>
+
+          </div>
+
+          <div
+            class="flex justify-between text-[11px] font-bold text-slate-400 px-1"
+          >
+
+            <span id="m25">🥉 25%</span>
+
+            <span id="m50">🥈 نصف المبلغ</span>
+
+            <span id="m75">🥇 75%</span>
+
+            <span id="m100">🏆 تم السداد</span>
+
+          </div>
+
+        </div>
+
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5 pt-2">
+
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
+
+            <span class="text-[11px] font-bold text-slate-400 block">
+              المبلغ المتبقي
+            </span>
+
+            <span
+              class="text-base font-black text-rose-500 mt-1 block"
+              id="statRemaining"
+            >
+              0 ر.س
+            </span>
+
+          </div>
+
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
+
+            <span class="text-[11px] font-bold text-slate-400 block">
+              الأيام المدفوعة
+            </span>
+
+            <span
+              class="text-base font-black text-slate-800 mt-1 block"
+              id="statPaidDays"
+            >
+              0 يوم
+            </span>
+
+          </div>
+
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
+
+            <span class="text-[11px] font-bold text-slate-400 block">
+              أيام التعثر
+            </span>
+
+            <span
+              class="text-base font-black text-amber-500 mt-1 block"
+              id="statMissedDays"
+            >
+              0 يوم
+            </span>
+
+          </div>
+
+          <div class="bg-slate-50 border border-slate-100 rounded-2xl p-3 text-center">
+
+            <span class="text-[11px] font-bold text-slate-400 block">
+              التاريخ المتوقع
+            </span>
+
+            <span
+              class="text-base font-black text-indigo-600 mt-1 block"
+              id="statFinishDate"
+            >
+              --
+            </span>
+
+          </div>
+
+        </div>
+
+
+        <div
+          class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs no-print"
+        >
+
+          <span class="flex items-center gap-1.5 font-bold text-amber-600">
+
+            <i class="fa-solid fa-fire text-amber-500"></i>
+
+            الالتزام المتواصل:
+
+            <span id="statStreak">0</span>
+
+            أيام متتالية
+
+          </span>
+
+
+          <div class="flex items-center gap-2">
+
+            <button
+              onclick="window.print()"
+              class="text-slate-600 hover:text-slate-900 font-bold flex items-center gap-1 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200"
+            >
+
+              <i class="fa-solid fa-print text-xs"></i>
+
+              طباعة / PDF
+
+            </button>
+
+
+            <button
+              onclick="shareSummaryWhatsApp()"
+              class="text-emerald-600 hover:text-emerald-700 font-bold flex items-center gap-1 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-100"
+            >
+
+              <i class="fa-brands fa-whatsapp text-sm"></i>
+
+              مشاركة واتساب
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+
+      <!-- =====================================================
+           BENEFICIARY SECTION
+      ====================================================== -->
+
+      <section
+        id="beneficiarySection"
+        class="hidden space-y-4 no-print"
+      >
+
+        <div
+          class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 card-shadow"
+        >
+
+          <div>
+
+            <h3
+              class="font-black text-slate-800 text-sm flex items-center gap-2"
+            >
+
+              <i class="fa-solid fa-paper-plane text-indigo-600"></i>
+
+              تأكيد تحويل اليوم
+
+            </h3>
+
+            <p class="text-xs text-slate-500 mt-1">
+              هل قمت بتحويل القسط اليومي؟ اضغط لإرسال طلب تأكيد للمسؤول فوراً.
+            </p>
+
+          </div>
+
+          <button
+            onclick="openBeneficiaryPayModal()"
+            class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-5 py-3 rounded-2xl shadow-sm transition-all active:scale-95 whitespace-nowrap flex items-center justify-center gap-2"
+          >
+
+            <i class="fa-solid fa-circle-check"></i>
+
+            إرسال إشعار السداد
+
+          </button>
+
+        </div>
+
+
+        <div
+          class="bg-white rounded-3xl p-5 border border-slate-200/90 card-shadow space-y-3"
+        >
+
+          <h3
+            class="font-black text-slate-800 text-xs flex items-center gap-2"
+          >
+
+            <i class="fa-solid fa-calculator text-teal-600"></i>
+
+            حاسبة تسريع السداد الذكية
+
+          </h3>
+
+          <p class="text-xs text-slate-500">
+            جرب زيادة القسط اليومي لترى كم يوماً ستوفر وتاريخ انتهائك الجديد:
+          </p>
+
+          <div class="flex items-center gap-3">
+
+            <input
+              type="range"
+              id="simRate"
+              min="1"
+              max="20"
+              value="1"
+              oninput="runSimulation()"
+              class="w-full accent-indigo-600 cursor-pointer"
+            />
+
+            <span
+              class="text-xs font-black bg-indigo-50 text-indigo-700 px-3 py-1 rounded-xl border border-indigo-100 whitespace-nowrap"
+              id="simRateDisplay"
+            >
+              1 ر.س/يوم
+            </span>
+
+          </div>
+
+          <div
+            class="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center justify-between text-xs"
+          >
+
+            <span class="text-slate-500">
+              المدة المتبقية بالخطة المقترحة:
+            </span>
+
+            <span
+              class="font-bold text-teal-700"
+              id="simResultDays"
+            >
+              --
+            </span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- =====================================================
+           ADMIN CONTROL
+      ====================================================== -->
+
+      <section
+        id="adminControlSection"
+        class="space-y-3 no-print"
+      >
+
+        <div class="flex items-center justify-between px-1">
+
+          <h2
+            class="text-xs font-black text-slate-400 uppercase tracking-wider flex items-center gap-1.5"
+          >
+
+            <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i>
+
+            لوحة التحكم والتسجيل المباشر
+
+          </h2>
+
+          <span
+            class="text-[11px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100"
+          >
+            صلاحيات التعديل نشطة
+          </span>
+
+        </div>
+
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+
+          <button
+            onclick="quickPayDefault()"
+            class="bg-white hover:bg-emerald-50/50 border border-slate-200/90 hover:border-emerald-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95"
+          >
+
+            <div
+              class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"
+            >
+
+              <i class="fa-solid fa-calendar-check text-lg"></i>
+
+            </div>
+
+            <span class="text-xs font-bold text-slate-500 block">
+              تسجيل اليوم
+            </span>
+
+            <span
+              class="text-sm font-black text-slate-800"
+              id="btnDefaultPayText"
+            >
+              +1 ر.س
+            </span>
+
+          </button>
+
+
+          <button
+            onclick="openCustomPayModal()"
+            class="bg-white hover:bg-indigo-50/50 border border-slate-200/90 hover:border-indigo-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95"
+          >
+
+            <div
+              class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"
+            >
+
+              <i class="fa-solid fa-hand-holding-dollar text-lg"></i>
+
+            </div>
+
+            <span class="text-xs font-bold text-slate-500 block">
+              مبلغ مرن
+            </span>
+
+            <span class="text-sm font-black text-slate-800">
+              دفعة مخصصة
+            </span>
+
+          </button>
+
+
+          <button
+            onclick="openRewardModal()"
+            class="bg-white hover:bg-teal-50/50 border border-slate-200/90 hover:border-teal-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95"
+          >
+
+            <div
+              class="w-10 h-10 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"
+            >
+
+              <i class="fa-solid fa-gift text-lg"></i>
+
+            </div>
+
+            <span class="text-xs font-bold text-slate-500 block">
+              مكافأة تشجيع
+            </span>
+
+            <span class="text-sm font-black text-slate-800">
+              خصم من المتبقي
+            </span>
+
+          </button>
+
+
+          <button
+            onclick="openMissedOrExcusedModal()"
+            class="bg-white hover:bg-amber-50/50 border border-slate-200/90 hover:border-amber-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95"
+          >
+
+            <div
+              class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"
+            >
+
+              <i class="fa-solid fa-pause text-lg"></i>
+
+            </div>
+
+            <span class="text-xs font-bold text-slate-500 block">
+              تعثر / إعفاء
+            </span>
+
+            <span class="text-sm font-black text-slate-800">
+              تأجيل اليوم
+            </span>
+
+          </button>
+
+
+          <button
+            onclick="openSettingsModal()"
+            class="bg-white hover:bg-slate-100 border border-slate-200/90 hover:border-slate-300 p-4 rounded-2xl text-right transition-all group card-shadow active:scale-95 col-span-2 sm:col-span-1"
+          >
+
+            <div
+              class="w-10 h-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"
+            >
+
+              <i class="fa-solid fa-sliders text-lg"></i>
+
+            </div>
+
+            <span class="text-xs font-bold text-slate-500 block">
+              البيانات والنسخ
+            </span>
+
+            <span class="text-sm font-black text-slate-800">
+              إعدادات الخطة
+            </span>
+
+          </button>
+
+        </div>
+
+      </section>
+
+
+      <!-- =====================================================
+           HISTORY
+      ====================================================== -->
+
+      <section
+        class="bg-white rounded-3xl p-6 border border-slate-200/90 card-shadow space-y-4"
+      >
+
+        <div
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100"
+        >
+
+          <div class="flex items-center gap-2">
+
+            <div
+              class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600"
+            >
+
+              <i class="fa-solid fa-list-check"></i>
+
+            </div>
+
+            <h3 class="font-black text-slate-800 text-sm">
+              سجل العمليات اليومية
+            </h3>
+
+          </div>
+
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-print">
+
+            <button
+              onclick="setFilter('all')"
+              id="filterAll"
+              class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-900 text-white transition-all"
+            >
+              الكل
+            </button>
+
+            <button
+              onclick="setFilter('paid')"
+              id="filterPaid"
+              class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all"
+            >
+              المدفوع فقط
+            </button>
+
+            <button
+              onclick="setFilter('missed')"
+              id="filterMissed"
+              class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all"
+            >
+              الفائت
+            </button>
+
+            <button
+              onclick="setFilter('excused')"
+              id="filterExcused"
+              class="px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all"
+            >
+              المعفى عنه
+            </button>
+
+          </div>
+
+        </div>
+
+        <div
+          class="space-y-2.5 max-h-96 overflow-y-auto pr-1"
+          id="historyListContainer"
+        ></div>
+
+      </section>
+
+    </main>
+
   </div>
 
-  <div id="pinModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-white rounded-3xl p-6 max-w-xs w-full card-shadow border border-slate-200 text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto text-xl">
-        <i class="fa-solid fa-shield-halved"></i>
+
+  <!-- =========================================================
+       BENEFICIARY PAYMENT MODAL
+  ========================================================== -->
+
+  <div
+    id="beneficiaryModal"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print"
+  >
+
+    <div
+      class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-slate-200 space-y-4"
+    >
+
+      <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+
+        <h3 class="font-black text-slate-800 text-sm">
+          إرسال إشعار تحويل
+        </h3>
+
+        <button
+          onclick="closeBeneficiaryModal()"
+          class="text-slate-400 hover:text-slate-600"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+
       </div>
-      <div>
-        <h3 class="font-bold text-slate-800 text-base">رمز الدخول للمسؤول</h3>
-        <p class="text-xs text-slate-400 mt-1">الرمز الافتراضي: 1234</p>
+
+
+      <div class="space-y-3 text-xs font-bold text-slate-600">
+
+        <div>
+
+          <label class="block mb-1">
+            المبلغ المحول (ر.س):
+          </label>
+
+          <input
+            type="number"
+            id="benPayAmount"
+            class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500"
+          />
+
+        </div>
+
+
+        <div>
+
+          <label class="block mb-1">
+            ملاحظة أو رسالة (اختياري):
+          </label>
+
+          <input
+            type="text"
+            id="benPayNote"
+            placeholder="تم التحويل عبر الراجحي مثلاً"
+            class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500"
+          />
+
+        </div>
+
       </div>
-      <input type="password" id="pinInput" maxlength="6" placeholder="••••" class="w-full text-center text-2xl tracking-widest font-black py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
-      <div class="grid grid-cols-2 gap-2">
-        <button onclick="closePinModal()" class="py-2.5 text-xs font-bold text-slate-500 bg-slate-100 rounded-xl">إلغاء</button>
-        <button onclick="verifyAdminPin()" class="py-2.5 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm">تأكيد</button>
-      </div>
+
+
+      <button
+        onclick="submitBeneficiaryNotification()"
+        class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm"
+      >
+        إرسال الإشعار للمسؤول الآن
+      </button>
+
     </div>
+
   </div>
 
-  <div id="settingsModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-slate-200 space-y-4">
+
+  <!-- =========================================================
+       SETTINGS MODAL
+  ========================================================== -->
+
+  <div
+    id="settingsModal"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print"
+  >
+
+    <div
+      class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-slate-200 space-y-4"
+    >
+
       <div class="flex justify-between items-center pb-2 border-b border-slate-100">
-        <h3 class="font-black text-slate-800 text-sm">إعدادات الخطة والنسخ</h3>
-        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+
+        <h3 class="font-black text-slate-800 text-sm">
+          إعدادات الخطة والنسخ
+        </h3>
+
+        <button
+          onclick="closeSettingsModal()"
+          class="text-slate-400 hover:text-slate-600"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+
       </div>
+
+
       <div class="space-y-3 text-xs font-bold text-slate-600">
+
         <div>
-          <label class="block mb-1">اسم المنتج / الغرض:</label>
-          <input type="text" id="settingProductName" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
+
+          <label class="block mb-1">
+            اسم المنتج / الغرض:
+          </label>
+
+          <input
+            type="text"
+            id="settingProductName"
+            class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500"
+          />
+
         </div>
+
+
         <div>
-          <label class="block mb-1">إجمالي المبلغ (ر.س):</label>
-          <input type="number" id="settingTotalDebt" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
+
+          <label class="block mb-1">
+            إجمالي المبلغ (ر.س):
+          </label>
+
+          <input
+            type="number"
+            id="settingTotalDebt"
+            class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500"
+          />
+
         </div>
+
+
         <div>
-          <label class="block mb-1">قيمة القسط اليومي الافتراضي (ر.س):</label>
-          <input type="number" id="settingDailyRate" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
+
+          <label class="block mb-1">
+            قيمة القسط اليومي الافتراضي (ر.س):
+          </label>
+
+          <input
+            type="number"
+            id="settingDailyRate"
+            class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500"
+          />
+
         </div>
-        <div>
-          <label class="block mb-1">رمز الدخول السري (PIN):</label>
-          <input type="password" id="settingPin" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
-        </div>
+
+
         <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-          <button onclick="exportBackupJSON()" class="w-1/2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-1">
-            <i class="fa-solid fa-download"></i> تصدير نسخة
+
+          <button
+            onclick="exportBackupJSON()"
+            class="w-1/2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-1"
+          >
+
+            <i class="fa-solid fa-download"></i>
+
+            تصدير نسخة
+
           </button>
-          <button onclick="importBackupJSON()" class="w-1/2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-1">
-            <i class="fa-solid fa-upload"></i> استيراد نسخة
+
+
+          <button
+            onclick="importBackupJSON()"
+            class="w-1/2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold flex items-center justify-center gap-1"
+          >
+
+            <i class="fa-solid fa-upload"></i>
+
+            استيراد نسخة
+
           </button>
+
         </div>
+
       </div>
-      <button onclick="saveSettings()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm">حفظ التعديلات</button>
+
+
+      <button
+        onclick="saveSettings()"
+        class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm"
+      >
+        حفظ التعديلات
+      </button>
+
     </div>
+
   </div>
+
+
+  <!-- =========================================================
+       APPLICATION SCRIPT
+  ========================================================== -->
 
   <script>
-    let currentRole = 'admin';
-    let currentFilter = 'all';
 
-    let appData = JSON.parse(localStorage.getItem('smart_debt_tracker_data')) || {
-      productName: 'سماعة رأس لاسلكية',
-      totalDebt: 200,
-      dailyRate: 1,
-      adminPin: '1234',
-      payments: [],
-      pendingRequests: []
+    /* =========================================================
+       FIREBASE CONFIG
+    ========================================================== */
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC2EeKmDd7qcXx4pts9cBo1WYwchrnEYGE",
+      authDomain: "qst-juri-v0.firebaseapp.com",
+      projectId: "qst-juri-v0",
+      storageBucket: "qst-juri-v0.firebasestorage.app",
+      messagingSenderId: "366372147696",
+      appId: "1:366372147696:web:1c26c21b63758518588d35",
+      measurementId: "G-R89BJJLPDW"
     };
 
-    function saveState() {
-      localStorage.setItem('smart_debt_tracker_data', JSON.stringify(appData));
-      render();
+
+    firebase.initializeApp(firebaseConfig);
+
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+
+    /* =========================================================
+       USER IDS
+    ========================================================== */
+
+    const ADMIN_UID = "3Hr5JKUz5MWGtrkcIhopgU4vLYo1";
+
+    const BENEFICIARY_UID = "gUVkDQhJnDOSaWPOmm2P1Q4guap2";
+
+
+    /* =========================================================
+       FIRESTORE REFERENCES
+    ========================================================== */
+
+    const appDataRef = db.collection("appData").doc("main");
+
+    const pendingRequestsRef = db.collection("pendingRequests");
+
+
+    /* =========================================================
+       DEFAULT DATA
+    ========================================================== */
+
+    const DEFAULT_APP_DATA = {
+      productName: "سماعة رأس لاسلكية",
+      totalDebt: 200,
+      dailyRate: 1,
+      payments: []
+    };
+
+
+    /* =========================================================
+       APP STATE
+    ========================================================== */
+
+    let currentUser = null;
+
+    let currentRole = null;
+
+    let currentFilter = "all";
+
+    let appData = {
+      ...DEFAULT_APP_DATA
+    };
+
+    let pendingRequests = [];
+
+    let unsubscribeAppData = null;
+
+    let unsubscribePendingRequests = null;
+
+
+    /* =========================================================
+       LOCAL STORAGE BACKUP
+    ========================================================== */
+
+    function saveLocalBackup() {
+
+      try {
+
+        localStorage.setItem(
+          "smart_debt_tracker_backup",
+          JSON.stringify(appData)
+        );
+
+      } catch (error) {
+
+        console.warn(
+          "تعذر حفظ النسخة المحلية:",
+          error
+        );
+
+      }
+
     }
+
+
+    function loadLocalBackup() {
+
+      try {
+
+        const data = localStorage.getItem(
+          "smart_debt_tracker_backup"
+        );
+
+        if (!data) {
+          return null;
+        }
+
+        return JSON.parse(data);
+
+      } catch (error) {
+
+        console.warn(
+          "تعذر قراءة النسخة المحلية:",
+          error
+        );
+
+        return null;
+
+      }
+
+    }
+
+
+    /* =========================================================
+       LOGIN
+    ========================================================== */
+
+    async function loginUser(event) {
+
+      event.preventDefault();
+
+      const email =
+        document.getElementById("loginEmail").value.trim();
+
+      const password =
+        document.getElementById("loginPassword").value;
+
+      const button =
+        document.getElementById("loginButton");
+
+      const buttonText =
+        document.getElementById("loginButtonText");
+
+      const errorBox =
+        document.getElementById("loginError");
+
+
+      errorBox.classList.add("hidden");
+
+      button.disabled = true;
+
+      buttonText.innerHTML =
+        `<span class="login-spinner"></span>`;
+
+
+      try {
+
+        await auth.signInWithEmailAndPassword(
+          email,
+          password
+        );
+
+      } catch (error) {
+
+        console.error(error);
+
+        let message =
+          "تعذر تسجيل الدخول. تأكد من البريد الإلكتروني وكلمة المرور.";
+
+        if (error.code === "auth/user-not-found") {
+          message = "لا يوجد حساب بهذا البريد الإلكتروني.";
+        }
+
+        if (error.code === "auth/wrong-password") {
+          message = "كلمة المرور غير صحيحة.";
+        }
+
+        if (error.code === "auth/invalid-credential") {
+          message = "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+        }
+
+        if (error.code === "auth/invalid-email") {
+          message = "صيغة البريد الإلكتروني غير صحيحة.";
+        }
+
+        errorBox.innerText = message;
+
+        errorBox.classList.remove("hidden");
+
+        button.disabled = false;
+
+        buttonText.innerText =
+          "تسجيل الدخول";
+
+      }
+
+    }
+
+
+    /* =========================================================
+       AUTH STATE
+    ========================================================== */
+
+    auth.onAuthStateChanged(async (user) => {
+
+      currentUser = user;
+
+
+      if (!user) {
+
+        showLoginScreen();
+
+        cleanupRealtimeListeners();
+
+        return;
+
+      }
+
+
+      if (
+        user.uid !== ADMIN_UID &&
+        user.uid !== BENEFICIARY_UID
+      ) {
+
+        await auth.signOut();
+
+        showLoginError(
+          "هذا الحساب غير مصرح له باستخدام النظام."
+        );
+
+        return;
+
+      }
+
+
+      currentRole =
+        user.uid === ADMIN_UID
+          ? "admin"
+          : "beneficiary";
+
+
+      hideLoginScreen();
+
+      setupRealtimeListeners();
+
+    });
+
+
+    /* =========================================================
+       LOGIN UI
+    ========================================================== */
+
+    function showLoginScreen() {
+
+      document
+        .getElementById("loginScreen")
+        .classList.remove("hidden");
+
+      document
+        .getElementById("mainApp")
+        .classList.add("hidden");
+
+    }
+
+
+    function hideLoginScreen() {
+
+      document
+        .getElementById("loginScreen")
+        .classList.add("hidden");
+
+      document
+        .getElementById("mainApp")
+        .classList.remove("hidden");
+
+    }
+
+
+    function showLoginError(message) {
+
+      const errorBox =
+        document.getElementById("loginError");
+
+      errorBox.innerText = message;
+
+      errorBox.classList.remove("hidden");
+
+    }
+
+
+    async function logoutUser() {
+
+      try {
+
+        await auth.signOut();
+
+      } catch (error) {
+
+        console.error(error);
+
+      }
+
+    }
+
+
+    /* =========================================================
+       REALTIME FIRESTORE
+    ========================================================== */
+
+    function setupRealtimeListeners() {
+
+      cleanupRealtimeListeners();
+
+
+      updateConnectionStatus(true);
+
+
+      unsubscribeAppData =
+        appDataRef.onSnapshot(
+          async (snapshot) => {
+
+            if (snapshot.exists) {
+
+              const cloudData =
+                snapshot.data();
+
+              appData = {
+                ...DEFAULT_APP_DATA,
+                ...cloudData,
+                payments:
+                  Array.isArray(cloudData.payments)
+                    ? cloudData.payments
+                    : []
+              };
+
+              saveLocalBackup();
+
+            } else {
+
+              if (currentRole === "admin") {
+
+                const localBackup =
+                  loadLocalBackup();
+
+                if (localBackup) {
+
+                  appData = {
+                    ...DEFAULT_APP_DATA,
+                    ...localBackup,
+                    payments:
+                      Array.isArray(localBackup.payments)
+                        ? localBackup.payments
+                        : []
+                  };
+
+                }
+
+                await appDataRef.set(
+                  appData
+                );
+
+              } else {
+
+                appData = {
+                  ...DEFAULT_APP_DATA
+                };
+
+              }
+
+            }
+
+
+            switchRole(currentRole);
+
+            render();
+
+          },
+
+          (error) => {
+
+            console.error(
+              "Firestore appData error:",
+              error
+            );
+
+            updateConnectionStatus(false);
+
+          }
+        );
+
+
+      unsubscribePendingRequests =
+        pendingRequestsRef
+          .orderBy("createdAt", "desc")
+          .onSnapshot(
+            (snapshot) => {
+
+              pendingRequests =
+                snapshot.docs.map(
+                  (doc) => ({
+                    id: doc.id,
+                    ...doc.data()
+                  })
+                );
+
+              render();
+
+            },
+
+            (error) => {
+
+              console.error(
+                "Firestore pendingRequests error:",
+                error
+              );
+
+              updateConnectionStatus(false);
+
+            }
+          );
+
+    }
+
+
+    function cleanupRealtimeListeners() {
+
+      if (unsubscribeAppData) {
+
+        unsubscribeAppData();
+
+        unsubscribeAppData = null;
+
+      }
+
+      if (unsubscribePendingRequests) {
+
+        unsubscribePendingRequests();
+
+        unsubscribePendingRequests = null;
+
+      }
+
+    }
+
+
+    function updateConnectionStatus(online) {
+
+      const dot =
+        document.getElementById("connectionDot");
+
+      const text =
+        document.getElementById("connectionText");
+
+
+      if (online) {
+
+        dot.className =
+          "w-2 h-2 rounded-full bg-emerald-500";
+
+        text.innerText =
+          "متصل لايف ومحدث";
+
+      } else {
+
+        dot.className =
+          "w-2 h-2 rounded-full bg-rose-500";
+
+        text.innerText =
+          "مشكلة في الاتصال";
+
+      }
+
+    }
+
+
+    /* =========================================================
+       ROLE
+    ========================================================== */
 
     function requestAdminAccess() {
-      if (currentRole === 'admin') return;
-      document.getElementById('pinInput').value = '';
-      document.getElementById('pinModal').classList.remove('hidden');
-      document.getElementById('pinInput').focus();
-    }
 
-    function closePinModal() {
-      document.getElementById('pinModal').classList.add('hidden');
-    }
-
-    function verifyAdminPin() {
-      const pin = document.getElementById('pinInput').value;
-      if (pin === appData.adminPin) {
-        closePinModal();
-        switchRole('admin');
-      } else {
-        alert('رمز الدخول غير صحيح!');
+      if (!currentUser) {
+        return;
       }
+
+      if (currentUser.uid === ADMIN_UID) {
+
+        switchRole("admin");
+
+      } else {
+
+        alert(
+          "هذه الصلاحية متاحة لحساب المسؤول فقط."
+        );
+
+      }
+
     }
+
 
     function switchRole(role) {
-      currentRole = role;
-      const btnAdmin = document.getElementById('btnAdmin');
-      const btnBeneficiary = document.getElementById('btnBeneficiary');
-      const roleIndicator = document.getElementById('roleIndicator');
-      const adminSection = document.getElementById('adminControlSection');
-      const beneficiarySection = document.getElementById('beneficiarySection');
 
-      if (role === 'admin') {
-        btnAdmin.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-1.5";
-        btnBeneficiary.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800";
-        roleIndicator.innerText = "المسؤول";
-        roleIndicator.className = "text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700";
-        adminSection.style.display = "block";
-        beneficiarySection.style.display = "none";
-      } else {
-        btnBeneficiary.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm";
-        btnAdmin.className = "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800 flex items-center gap-1.5";
-        roleIndicator.innerText = "المستفيد (عرض مباشر)";
-        roleIndicator.className = "text-[11px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700";
-        adminSection.style.display = "none";
-        beneficiarySection.style.display = "block";
-        runSimulation();
+      if (!currentUser) {
+        return;
       }
+
+
+      if (role === "admin") {
+
+        if (currentUser.uid !== ADMIN_UID) {
+
+          alert(
+            "لا تملك صلاحية المسؤول."
+          );
+
+          return;
+
+        }
+
+        currentRole = "admin";
+
+      } else {
+
+        if (currentUser.uid !== BENEFICIARY_UID) {
+
+          alert(
+            "لا تملك صلاحية المستفيد."
+          );
+
+          return;
+
+        }
+
+        currentRole = "beneficiary";
+
+      }
+
+
+      const btnAdmin =
+        document.getElementById("btnAdmin");
+
+      const btnBeneficiary =
+        document.getElementById("btnBeneficiary");
+
+      const roleIndicator =
+        document.getElementById("roleIndicator");
+
+      const adminSection =
+        document.getElementById("adminControlSection");
+
+      const beneficiarySection =
+        document.getElementById("beneficiarySection");
+
+
+      if (currentRole === "admin") {
+
+        btnAdmin.className =
+          "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm flex items-center gap-1.5";
+
+        btnBeneficiary.className =
+          "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800";
+
+        roleIndicator.innerText =
+          "المسؤول";
+
+        roleIndicator.className =
+          "text-[11px] px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700";
+
+        adminSection.style.display =
+          "block";
+
+        beneficiarySection.style.display =
+          "none";
+
+      } else {
+
+        btnBeneficiary.className =
+          "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all bg-white text-indigo-700 shadow-sm";
+
+        btnAdmin.className =
+          "px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all text-slate-500 hover:text-slate-800 flex items-center gap-1.5";
+
+        roleIndicator.innerText =
+          "المستفيد";
+
+        roleIndicator.className =
+          "text-[11px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700";
+
+        adminSection.style.display =
+          "none";
+
+        beneficiarySection.style.display =
+          "block";
+
+        runSimulation();
+
+      }
+
+
       render();
+
     }
+
+
+    /* =========================================================
+       BENEFICIARY REQUEST
+    ========================================================== */
 
     function openBeneficiaryPayModal() {
-      document.getElementById('benPayAmount').value = appData.dailyRate || 1;
-      document.getElementById('benPayNote').value = '';
-      document.getElementById('beneficiaryModal').classList.remove('hidden');
+
+      if (currentRole !== "beneficiary") {
+        alert(
+          "هذه الخاصية للمستفيد فقط."
+        );
+        return;
+      }
+
+      document.getElementById(
+        "benPayAmount"
+      ).value =
+        appData.dailyRate || 1;
+
+      document.getElementById(
+        "benPayNote"
+      ).value = "";
+
+      document
+        .getElementById("beneficiaryModal")
+        .classList.remove("hidden");
+
     }
+
 
     function closeBeneficiaryModal() {
-      document.getElementById('beneficiaryModal').classList.add('hidden');
+
+      document
+        .getElementById("beneficiaryModal")
+        .classList.add("hidden");
+
     }
 
-    function submitBeneficiaryNotification() {
-      const amount = parseFloat(document.getElementById('benPayAmount').value);
-      const note = document.getElementById('benPayNote').value.trim() || 'سداد يومي محول';
 
-      if (isNaN(amount) || amount <= 0) {
-        alert('الرجاء إدخال مبلغ صحيح');
+    async function submitBeneficiaryNotification() {
+
+      if (
+        !currentUser ||
+        currentUser.uid !== BENEFICIARY_UID
+      ) {
+
+        alert(
+          "لا تملك صلاحية إرسال طلب سداد."
+        );
+
+        return;
+
+      }
+
+
+      const amount =
+        parseFloat(
+          document.getElementById(
+            "benPayAmount"
+          ).value
+        );
+
+
+      const note =
+        document.getElementById(
+          "benPayNote"
+        ).value.trim()
+        || "سداد يومي محول";
+
+
+      if (
+        isNaN(amount) ||
+        amount <= 0
+      ) {
+
+        alert(
+          "الرجاء إدخال مبلغ صحيح."
+        );
+
+        return;
+
+      }
+
+
+      try {
+
+        await pendingRequestsRef.add({
+
+          amount: amount,
+
+          note: note,
+
+          beneficiaryUid:
+            currentUser.uid,
+
+          createdAt:
+            firebase.firestore.FieldValue.serverTimestamp(),
+
+          status: "pending"
+
+        });
+
+
+        closeBeneficiaryModal();
+
+        alert(
+          "✅ تم إرسال إشعار السداد بنجاح! سيظهر للمسؤول فورًا."
+        );
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر إرسال الطلب. تأكد من الاتصال بالإنترنت."
+        );
+
+      }
+
+    }
+
+
+    /* =========================================================
+       ACCEPT REQUEST
+    ========================================================== */
+
+    async function acceptPendingRequest(id) {
+
+      if (
+        !currentUser ||
+        currentUser.uid !== ADMIN_UID
+      ) {
+
+        alert(
+          "هذه العملية للمسؤول فقط."
+        );
+
+        return;
+
+      }
+
+
+      const req =
+        pendingRequests.find(
+          (item) => item.id === id
+        );
+
+
+      if (!req) {
         return;
       }
 
-      if (!appData.pendingRequests) appData.pendingRequests = [];
 
-      const now = new Date();
-      appData.pendingRequests.unshift({
-        id: Date.now(),
-        amount: amount,
-        note: note,
-        date: now.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-      });
+      const newPayment = {
 
-      closeBeneficiaryModal();
-      saveState();
-      alert('✅ تم إرسال إشعار السداد بنجاح! سيظهر في لوحة المسؤول للاعتماد.');
-    }
+        id:
+          Date.now(),
 
-    function acceptPendingRequest(id) {
-      const req = appData.pendingRequests.find(r => r.id === id);
-      if (req) {
-        addPaymentEntry(req.amount, req.note, 'paid');
-        appData.pendingRequests = appData.pendingRequests.filter(r => r.id !== id);
-        saveState();
+        date:
+          new Date().toLocaleDateString(
+            "ar-SA",
+            {
+              year: "numeric",
+              month: "short",
+              day: "numeric"
+            }
+          ),
+
+        amount:
+          Number(req.amount),
+
+        note:
+          req.note || "سداد عن طريق المستفيد",
+
+        type:
+          "paid"
+
+      };
+
+
+      try {
+
+        const updatedPayments =
+          [
+            newPayment,
+            ...(appData.payments || [])
+          ];
+
+
+        const batch =
+          db.batch();
+
+
+        batch.set(
+          appDataRef,
+          {
+            ...appData,
+            payments:
+              updatedPayments
+          }
+        );
+
+
+        batch.delete(
+          pendingRequestsRef.doc(id)
+        );
+
+
+        await batch.commit();
+
+
+        if (
+          updatedPayments.reduce(
+            (sum, p) =>
+              p.type === "paid"
+                ? sum + Number(p.amount || 0)
+                : sum,
+            0
+          ) >= Number(appData.totalDebt)
+        ) {
+
+          if (
+            typeof confetti === "function"
+          ) {
+
+            confetti({
+              particleCount: 120,
+              spread: 70,
+              origin: {
+                y: 0.6
+              }
+            });
+
+          }
+
+        }
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر اعتماد الطلب."
+        );
+
       }
+
     }
 
-    function rejectPendingRequest(id) {
-      if (confirm('هل تريد رفض/تجاهل هذا الطلب؟')) {
-        appData.pendingRequests = appData.pendingRequests.filter(r => r.id !== id);
-        saveState();
+
+    /* =========================================================
+       REJECT REQUEST
+    ========================================================== */
+
+    async function rejectPendingRequest(id) {
+
+      if (
+        !currentUser ||
+        currentUser.uid !== ADMIN_UID
+      ) {
+
+        alert(
+          "هذه العملية للمسؤول فقط."
+        );
+
+        return;
+
       }
-    }
 
-    function quickPayDefault() {
-      const rate = appData.dailyRate || 1;
-      addPaymentEntry(rate, `سداد يومي (${rate} ر.س)`, 'paid');
-    }
 
-    function openCustomPayModal() {
-      const val = prompt("أدخل المبلغ المدفوع (ر.س):", "5");
-      if (val && !isNaN(val) && Number(val) > 0) {
-        const note = prompt("ملاحظة على الدفعة (اختياري):", `دفعة إضافية (${val} ر.س)`);
-        addPaymentEntry(parseFloat(val), note || `دفعة إضافية (${val} ر.س)`, 'paid');
+      if (
+        !confirm(
+          "هل تريد رفض/تجاهل هذا الطلب؟"
+        )
+      ) {
+
+        return;
+
       }
-    }
 
-    function openRewardModal() {
-      const val = prompt("أدخل قيمة المكافأة / الخصم التشجيعي (ر.س):", "5");
-      if (val && !isNaN(val) && Number(val) > 0) {
-        addPaymentEntry(parseFloat(val), `🎁 مكافأة التزام وخصم تشجيعي (-${val} ر.س)`, 'paid');
+
+      try {
+
+        await pendingRequestsRef
+          .doc(id)
+          .delete();
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر حذف الطلب."
+        );
+
       }
+
     }
 
-    function openMissedOrExcusedModal() {
-      const choice = confirm("اضغط [موافق] لتسجيل يوم تعثر (بدون سداد)\nأو [إلغاء] لتسجيل يوم إعفاء/تأجيل بعذر");
+
+    /* =========================================================
+       PAYMENTS
+    ========================================================== */
+
+    async function quickPayDefault() {
+
+      const rate =
+        Number(appData.dailyRate) || 1;
+
+      await addPaymentEntry(
+        rate,
+        `سداد يومي (${rate} ر.س)`,
+        "paid"
+      );
+
+    }
+
+
+    async function openCustomPayModal() {
+
+      const val =
+        prompt(
+          "أدخل المبلغ المدفوع (ر.س):",
+          "5"
+        );
+
+
+      if (
+        val &&
+        !isNaN(val) &&
+        Number(val) > 0
+      ) {
+
+        const note =
+          prompt(
+            "ملاحظة على الدفعة (اختياري):",
+            `دفعة إضافية (${val} ر.س)`
+          );
+
+
+        await addPaymentEntry(
+          parseFloat(val),
+          note ||
+            `دفعة إضافية (${val} ر.س)`,
+          "paid"
+        );
+
+      }
+
+    }
+
+
+    async function openRewardModal() {
+
+      const val =
+        prompt(
+          "أدخل قيمة المكافأة / الخصم التشجيعي (ر.س):",
+          "5"
+        );
+
+
+      if (
+        val &&
+        !isNaN(val) &&
+        Number(val) > 0
+      ) {
+
+        await addPaymentEntry(
+          parseFloat(val),
+          `🎁 مكافأة التزام وخصم تشجيعي (-${val} ر.س)`,
+          "paid"
+        );
+
+      }
+
+    }
+
+
+    async function openMissedOrExcusedModal() {
+
+      const choice =
+        confirm(
+          "اضغط [موافق] لتسجيل يوم تعثر (بدون سداد)\nأو [إلغاء] لتسجيل يوم إعفاء/تأجيل بعذر"
+        );
+
+
       if (choice) {
-        addPaymentEntry(0, 'تعثر عن السداد اليوم', 'missed');
+
+        await addPaymentEntry(
+          0,
+          "تعثر عن السداد اليوم",
+          "missed"
+        );
+
       } else {
-        const reason = prompt("سبب الإعفاء / التأجيل:", "إجازة / اختبارات");
-        if (reason) addPaymentEntry(0, `⏸️ إعفاء مؤجل: ${reason}`, 'excused');
+
+        const reason =
+          prompt(
+            "سبب الإعفاء / التأجيل:",
+            "إجازة / اختبارات"
+          );
+
+
+        if (reason) {
+
+          await addPaymentEntry(
+            0,
+            `⏸️ إعفاء مؤجل: ${reason}`,
+            "excused"
+          );
+
+        }
+
       }
+
     }
 
-    function addPaymentEntry(amount, note, type) {
-      const now = new Date();
-      const dateStr = now.toLocaleDateString('ar-SA', { year: 'numeric', month: 'short', day: 'numeric' });
 
-      if (!appData.payments) appData.payments = [];
-      appData.payments.unshift({
-        id: Date.now(),
-        date: dateStr,
-        amount: amount,
-        note: note,
-        type: type
-      });
-      saveState();
+    async function addPaymentEntry(
+      amount,
+      note,
+      type
+    ) {
 
-      const totalPaid = appData.payments.reduce((acc, p) => p.type === 'paid' ? acc + p.amount : acc, 0);
-      if (totalPaid >= appData.totalDebt && typeof confetti === 'function') {
-        confetti({ particleCount: 120, spread: 70, origin: { y: 0.6 } });
-      }
-    }
+      if (
+        !currentUser ||
+        currentUser.uid !== ADMIN_UID
+      ) {
 
-    function deleteRecord(id) {
-      if (currentRole !== 'admin') return;
-      if (confirm('هل تريد حذف هذه العملية من السجل؟')) {
-        appData.payments = appData.payments.filter(p => p.id !== id);
-        saveState();
-      }
-    }
+        alert(
+          "هذه العملية للمسؤول فقط."
+        );
 
-    function shareSummaryWhatsApp() {
-      const totalPaid = appData.payments.reduce((acc, p) => p.type === 'paid' ? acc + p.amount : acc, 0);
-      const remaining = Math.max(0, appData.totalDebt - totalPaid);
-      const percent = Math.min(100, Math.round((totalPaid / appData.totalDebt) * 100)) || 0;
-
-      const text = `📊 *تقرير سداد أقساط (${appData.productName})*\n` +
-                   `• إجمالي المبلغ: ${appData.totalDebt} ر.س\n` +
-                   `• تم سداده: ${totalPaid} ر.س (${percent}%)\n` +
-                   `• المتبقي: ${remaining} ر.س\n` +
-                   `• الرابط: ${window.location.href}`;
-
-      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
-    }
-
-    function runSimulation() {
-      const rate = parseFloat(document.getElementById('simRate').value) || 1;
-      document.getElementById('simRateDisplay').innerText = `${rate} ر.س/يوم`;
-
-      const totalPaid = appData.payments.reduce((acc, p) => p.type === 'paid' ? acc + p.amount : acc, 0);
-      const remaining = Math.max(0, appData.totalDebt - totalPaid);
-
-      if (remaining === 0) {
-        document.getElementById('simResultDays').innerText = "تم السداد بالفعل!";
         return;
+
       }
 
-      const daysNeeded = Math.ceil(remaining / rate);
-      const estDate = new Date();
-      estDate.setDate(estDate.getDate() + daysNeeded);
 
-      document.getElementById('simResultDays').innerText = `${daysNeeded} يوماً (ينتهي في ${estDate.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' })})`;
+      const now =
+        new Date();
+
+
+      const dateStr =
+        now.toLocaleDateString(
+          "ar-SA",
+          {
+            year: "numeric",
+            month: "short",
+            day: "numeric"
+          }
+        );
+
+
+      const payment = {
+
+        id:
+          Date.now(),
+
+        date:
+          dateStr,
+
+        amount:
+          Number(amount) || 0,
+
+        note:
+          note,
+
+        type:
+          type
+
+      };
+
+
+      const updatedPayments = [
+
+        payment,
+
+        ...(appData.payments || [])
+
+      ];
+
+
+      try {
+
+        await appDataRef.set(
+          {
+            ...appData,
+            payments:
+              updatedPayments
+          }
+        );
+
+
+        if (type === "paid") {
+
+          const totalPaid =
+            updatedPayments.reduce(
+              (acc, p) =>
+                p.type === "paid"
+                  ? acc + Number(p.amount || 0)
+                  : acc,
+              0
+            );
+
+
+          if (
+            totalPaid >=
+              Number(appData.totalDebt) &&
+            typeof confetti === "function"
+          ) {
+
+            confetti({
+              particleCount: 120,
+              spread: 70,
+              origin: {
+                y: 0.6
+              }
+            });
+
+          }
+
+        }
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر حفظ العملية."
+        );
+
+      }
+
     }
+
+
+    /* =========================================================
+       DELETE RECORD
+    ========================================================== */
+
+    async function deleteRecord(id) {
+
+      if (
+        !currentUser ||
+        currentUser.uid !== ADMIN_UID
+      ) {
+
+        return;
+
+      }
+
+
+      if (
+        !confirm(
+          "هل تريد حذف هذه العملية من السجل؟"
+        )
+      ) {
+
+        return;
+
+      }
+
+
+      const updatedPayments =
+        (appData.payments || [])
+          .filter(
+            p => String(p.id) !== String(id)
+          );
+
+
+      try {
+
+        await appDataRef.set(
+          {
+            ...appData,
+            payments:
+              updatedPayments
+          }
+        );
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر حذف العملية."
+        );
+
+      }
+
+    }
+
+
+    /* =========================================================
+       SETTINGS
+    ========================================================== */
 
     function openSettingsModal() {
-      document.getElementById('settingProductName').value = appData.productName;
-      document.getElementById('settingTotalDebt').value = appData.totalDebt;
-      document.getElementById('settingDailyRate').value = appData.dailyRate || 1;
-      document.getElementById('settingPin').value = appData.adminPin;
-      document.getElementById('settingsModal').classList.remove('hidden');
+
+      if (
+        currentRole !== "admin"
+      ) {
+
+        alert(
+          "الإعدادات متاحة للمسؤول فقط."
+        );
+
+        return;
+
+      }
+
+
+      document.getElementById(
+        "settingProductName"
+      ).value =
+        appData.productName || "";
+
+
+      document.getElementById(
+        "settingTotalDebt"
+      ).value =
+        appData.totalDebt || 0;
+
+
+      document.getElementById(
+        "settingDailyRate"
+      ).value =
+        appData.dailyRate || 1;
+
+
+      document
+        .getElementById("settingsModal")
+        .classList.remove("hidden");
+
     }
+
 
     function closeSettingsModal() {
-      document.getElementById('settingsModal').classList.add('hidden');
+
+      document
+        .getElementById("settingsModal")
+        .classList.add("hidden");
+
     }
 
-    function saveSettings() {
-      const name = document.getElementById('settingProductName').value.trim();
-      const total = parseFloat(document.getElementById('settingTotalDebt').value);
-      const rate = parseFloat(document.getElementById('settingDailyRate').value);
-      const pin = document.getElementById('settingPin').value.trim();
 
-      if (name) appData.productName = name;
-      if (!isNaN(total) && total > 0) appData.totalDebt = total;
-      if (!isNaN(rate) && rate > 0) appData.dailyRate = rate;
-      if (pin.length >= 4) appData.adminPin = pin;
+    async function saveSettings() {
 
-      closeSettingsModal();
-      saveState();
+      if (
+        !currentUser ||
+        currentUser.uid !== ADMIN_UID
+      ) {
+
+        alert(
+          "الإعدادات متاحة للمسؤول فقط."
+        );
+
+        return;
+
+      }
+
+
+      const name =
+        document.getElementById(
+          "settingProductName"
+        ).value.trim();
+
+
+      const total =
+        parseFloat(
+          document.getElementById(
+            "settingTotalDebt"
+          ).value
+        );
+
+
+      const rate =
+        parseFloat(
+          document.getElementById(
+            "settingDailyRate"
+          ).value
+        );
+
+
+      if (!name) {
+
+        alert(
+          "أدخل اسم المنتج أو الغرض."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        isNaN(total) ||
+        total <= 0
+      ) {
+
+        alert(
+          "أدخل إجمالي مبلغ صحيح."
+        );
+
+        return;
+
+      }
+
+
+      if (
+        isNaN(rate) ||
+        rate <= 0
+      ) {
+
+        alert(
+          "أدخل قيمة قسط صحيحة."
+        );
+
+        return;
+
+      }
+
+
+      try {
+
+        await appDataRef.set(
+          {
+            ...appData,
+
+            productName:
+              name,
+
+            totalDebt:
+              total,
+
+            dailyRate:
+              rate
+          }
+        );
+
+
+        closeSettingsModal();
+
+      } catch (error) {
+
+        console.error(error);
+
+        alert(
+          "تعذر حفظ الإعدادات."
+        );
+
+      }
+
     }
+
+
+    /* =========================================================
+       EXPORT
+    ========================================================== */
 
     function exportBackupJSON() {
-      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `debt_tracker_backup_${Date.now()}.json`;
+
+      if (
+        currentRole !== "admin"
+      ) {
+
+        alert(
+          "التصدير متاح للمسؤول فقط."
+        );
+
+        return;
+
+      }
+
+
+      const backup = {
+
+        ...appData,
+
+        exportedAt:
+          new Date().toISOString(),
+
+        pendingRequests:
+          pendingRequests
+
+      };
+
+
+      const blob =
+        new Blob(
+          [
+            JSON.stringify(
+              backup,
+              null,
+              2
+            )
+          ],
+          {
+            type:
+              "application/json"
+          }
+        );
+
+
+      const a =
+        document.createElement("a");
+
+
+      a.href =
+        URL.createObjectURL(blob);
+
+
+      a.download =
+        `debt_tracker_backup_${Date.now()}.json`;
+
+
       a.click();
+
+
+      URL.revokeObjectURL(
+        a.href
+      );
+
     }
+
+
+    /* =========================================================
+       IMPORT
+    ========================================================== */
 
     function importBackupJSON() {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = 'application/json';
-      input.onchange = e => {
-        const file = e.target.files[0];
-        const reader = new FileReader();
-        reader.onload = ev => {
-          try {
-            appData = JSON.parse(ev.target.result);
-            saveState();
-            alert('تم استعادة البيانات بنجاح!');
-          } catch(err) {
-            alert('ملف غير صالح');
+
+      if (
+        currentRole !== "admin"
+      ) {
+
+        alert(
+          "الاستيراد متاح للمسؤول فقط."
+        );
+
+        return;
+
+      }
+
+
+      const input =
+        document.createElement("input");
+
+
+      input.type =
+        "file";
+
+
+      input.accept =
+        "application/json";
+
+
+      input.onchange =
+        async (event) => {
+
+          const file =
+            event.target.files[0];
+
+
+          if (!file) {
+            return;
           }
+
+
+          const reader =
+            new FileReader();
+
+
+          reader.onload =
+            async (ev) => {
+
+              try {
+
+                const imported =
+                  JSON.parse(
+                    ev.target.result
+                  );
+
+
+                if (
+                  typeof imported !==
+                    "object" ||
+                  imported === null
+                ) {
+
+                  throw new Error(
+                    "Invalid backup"
+                  );
+
+                }
+
+
+                const cleanData = {
+
+                  productName:
+                    imported.productName ||
+                    DEFAULT_APP_DATA.productName,
+
+                  totalDebt:
+                    Number(
+                      imported.totalDebt
+                    ) ||
+                    DEFAULT_APP_DATA.totalDebt,
+
+                  dailyRate:
+                    Number(
+                      imported.dailyRate
+                    ) ||
+                    DEFAULT_APP_DATA.dailyRate,
+
+                  payments:
+                    Array.isArray(
+                      imported.payments
+                    )
+                      ? imported.payments
+                      : []
+
+                };
+
+
+                await appDataRef.set(
+                  cleanData
+                );
+
+
+                alert(
+                  "✅ تم استعادة البيانات بنجاح من النسخة الاحتياطية."
+                );
+
+              } catch (error) {
+
+                console.error(error);
+
+                alert(
+                  "ملف النسخة الاحتياطية غير صالح."
+                );
+
+              }
+
+            };
+
+
+          reader.readAsText(file);
+
         };
-        reader.readAsText(file);
-      };
+
+
       input.click();
+
     }
+
+
+    /* =========================================================
+       FILTER
+    ========================================================== */
 
     function setFilter(filter) {
-      currentFilter = filter;
-      ['all', 'paid', 'missed', 'excused'].forEach(f => {
-        const btn = document.getElementById('filter' + f.charAt(0).toUpperCase() + f.slice(1));
-        if (btn) {
-          if (f === filter) {
-            btn.className = "px-3 py-1 text-xs font-bold rounded-lg bg-slate-900 text-white transition-all";
-          } else {
-            btn.className = "px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
+
+      currentFilter =
+        filter;
+
+
+      [
+        "all",
+        "paid",
+        "missed",
+        "excused"
+      ].forEach(
+        (f) => {
+
+          const btn =
+            document.getElementById(
+              "filter" +
+              f.charAt(0).toUpperCase() +
+              f.slice(1)
+            );
+
+
+          if (!btn) {
+            return;
           }
+
+
+          if (f === filter) {
+
+            btn.className =
+              "px-3 py-1 text-xs font-bold rounded-lg bg-slate-900 text-white transition-all";
+
+          } else {
+
+            btn.className =
+              "px-3 py-1 text-xs font-bold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all";
+
+          }
+
         }
-      });
+      );
+
+
       render();
+
     }
 
-    function render() {
-      if (!appData.payments) appData.payments = [];
-      if (!appData.pendingRequests) appData.pendingRequests = [];
 
-      const totalPaid = appData.payments.reduce((acc, p) => p.type === 'paid' ? acc + p.amount : acc, 0);
-      const remaining = Math.max(0, appData.totalDebt - totalPaid);
-      const percent = Math.min(100, Math.round((totalPaid / appData.totalDebt) * 100)) || 0;
+    /* =========================================================
+       SIMULATION
+    ========================================================== */
 
-      const paidDays = appData.payments.filter(p => p.type === 'paid').length;
-      const missedDays = appData.payments.filter(p => p.type === 'missed').length;
+    function runSimulation() {
 
-      document.getElementById('displayProductName').innerText = appData.productName;
-      document.getElementById('headerProductTitle').innerText = appData.productName;
-      document.getElementById('statTotal').innerText = appData.totalDebt;
-      document.getElementById('statPaid').innerText = totalPaid;
-      document.getElementById('statRemaining').innerText = `${remaining} ر.س`;
-      document.getElementById('statPercent').innerText = `${percent}%`;
-      document.getElementById('progressBar').style.width = `${percent}%`;
-      document.getElementById('statPaidDays').innerText = `${paidDays} يوم`;
-      document.getElementById('statMissedDays').innerText = `${missedDays} يوم`;
-      document.getElementById('btnDefaultPayText').innerText = `+${appData.dailyRate || 1} ر.س`;
+      const slider =
+        document.getElementById(
+          "simRate"
+        );
 
-      document.getElementById('m25').className = percent >= 25 ? 'text-emerald-600 font-black' : 'text-slate-400';
-      document.getElementById('m50').className = percent >= 50 ? 'text-emerald-600 font-black' : 'text-slate-400';
-      document.getElementById('m75').className = percent >= 75 ? 'text-emerald-600 font-black' : 'text-slate-400';
-      document.getElementById('m100').className = percent >= 100 ? 'text-emerald-600 font-black' : 'text-slate-400';
 
-      let streak = 0;
-      for (let p of appData.payments) {
-        if (p.type === 'paid') streak++;
-        else if (p.type === 'excused') continue;
-        else break;
-      }
-      document.getElementById('statStreak').innerText = streak;
-
-      if (remaining === 0) {
-        document.getElementById('statFinishDate').innerText = "تم السداد! 🎉";
-        document.getElementById('statFinishDate').className = "text-base font-black text-emerald-600 mt-1 block";
-      } else {
-        const daysLeft = Math.ceil(remaining / (appData.dailyRate || 1));
-        const estDate = new Date();
-        estDate.setDate(estDate.getDate() + daysLeft);
-        document.getElementById('statFinishDate').innerText = estDate.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric' });
-        document.getElementById('statFinishDate').className = "text-base font-black text-indigo-600 mt-1 block";
-      }
-
-      const pendingSection = document.getElementById('adminPendingNotifications');
-      const pendingList = document.getElementById('pendingList');
-      if (currentRole === 'admin' && appData.pendingRequests.length > 0) {
-        pendingSection.classList.remove('hidden');
-        document.getElementById('pendingCountBadge').innerText = `${appData.pendingRequests.length} طلب`;
-        pendingList.innerHTML = '';
-        appData.pendingRequests.forEach(req => {
-          const div = document.createElement('div');
-          div.className = "flex items-center justify-between p-3 bg-white rounded-2xl border border-amber-200 text-xs";
-          div.innerHTML = `
-            <div>
-              <p class="font-bold text-slate-800">${req.note} (${req.amount} ر.س)</p>
-              <p class="text-[10px] text-slate-400">${req.date}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="acceptPendingRequest(${req.id})" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 shadow-sm">
-                اعتماد ✅
-              </button>
-              <button onclick="rejectPendingRequest(${req.id})" class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200">
-                تجاهل ❌
-              </button>
-            </div>
-          `;
-          pendingList.appendChild(div);
-        });
-      } else {
-        pendingSection.classList.add('hidden');
-      }
-
-      const list = document.getElementById('historyListContainer');
-      list.innerHTML = '';
-
-      let filtered = appData.payments;
-      if (currentFilter === 'paid') filtered = appData.payments.filter(p => p.type === 'paid');
-      if (currentFilter === 'missed') filtered = appData.payments.filter(p => p.type === 'missed');
-      if (currentFilter === 'excused') filtered = appData.payments.filter(p => p.type === 'excused');
-
-      if (filtered.length === 0) {
-        list.innerHTML = `<div class="text-center py-8 text-slate-400 text-xs font-medium">لا توجد سجلات حالياً.</div>`;
+      if (!slider) {
         return;
       }
 
-      filtered.forEach(item => {
-        const isPaid = item.type === 'paid';
-        const isExcused = item.type === 'excused';
-        const el = document.createElement('div');
-        el.className = "flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 hover:border-slate-200 transition-all text-xs";
 
-        let iconHtml = `<i class="fa-solid fa-check"></i>`;
-        let badgeColor = `bg-emerald-100 text-emerald-600`;
-        if (item.type === 'missed') {
-          iconHtml = `<i class="fa-solid fa-xmark"></i>`;
-          badgeColor = `bg-rose-100 text-rose-500`;
-        } else if (item.type === 'excused') {
-          iconHtml = `<i class="fa-solid fa-pause"></i>`;
-          badgeColor = `bg-indigo-100 text-indigo-600`;
-        }
+      const rate =
+        parseFloat(
+          slider.value
+        ) || 1;
 
-        el.innerHTML = `
-          <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl flex items-center justify-center font-bold ${badgeColor}">
-              ${iconHtml}
-            </div>
-            <div>
-              <p class="font-bold text-slate-800 text-[13px]">${item.note}</p>
-              <p class="text-[11px] text-slate-400 mt-0.5">${item.date}</p>
-            </div>
-          </div>
 
-          <div class="flex items-center gap-3">
-            <span class="font-black text-sm ${isPaid ? 'text-emerald-600' : 'text-slate-400'}">
-              ${isPaid ? '+' + item.amount + ' ر.س' : '0 ر.س'}
-            </span>
-            ${currentRole === 'admin' ? `
-              <button onclick="deleteRecord(${item.id})" class="text-slate-400 hover:text-rose-500 p-1 transition-colors no-print" title="حذف">
-                <i class="fa-regular fa-trash-can text-sm"></i>
-              </button>
-            ` : ''}
-          </div>
-        `;
-        list.appendChild(el);
-      });
+      document.getElementById(
+        "simRateDisplay"
+      ).innerText =
+        `${rate} ر.س/يوم`;
+
+
+      const totalPaid =
+        (appData.payments || [])
+          .reduce(
+            (acc, p) =>
+              p.type === "paid"
+                ? acc + Number(p.amount || 0)
+                : acc,
+            0
+          );
+
+
+      const remaining =
+        Math.max(
+          0,
+          Number(appData.totalDebt || 0) -
+          totalPaid
+        );
+
+
+      if (remaining === 0) {
+
+        document.getElementById(
+          "simResultDays"
+        ).innerText =
+          "تم السداد بالفعل!";
+
+        return;
+
+      }
+
+
+      const daysNeeded =
+        Math.ceil(
+          remaining / rate
+        );
+
+
+      const estDate =
+        new Date();
+
+
+      estDate.setDate(
+        estDate.getDate() +
+        daysNeeded
+      );
+
+
+      document.getElementById(
+        "simResultDays"
+      ).innerText =
+        `${daysNeeded} يوماً (ينتهي في ${estDate.toLocaleDateString(
+          "ar-SA",
+          {
+            month: "short",
+            day: "numeric"
+          }
+        )})`;
+
     }
 
-    render();
+
+    /* =========================================================
+       WHATSAPP
+    ========================================================== */
+
+    function shareSummaryWhatsApp() {
+
+      const totalPaid =
+        (appData.payments || [])
+          .reduce(
+            (acc, p) =>
+              p.type === "paid"
+                ? acc + Number(p.amount || 0)
+                : acc,
+            0
+          );
+
+
+      const remaining =
+        Math.max(
+          0,
+          Number(appData.totalDebt || 0) -
+          totalPaid
+        );
+
+
+      const percent =
+        Number(appData.totalDebt) > 0
+          ? Math.min(
+              100,
+              Math.round(
+                (totalPaid /
+                  Number(appData.totalDebt)) *
+                  100
+              )
+            )
+          : 0;
+
+
+      const text =
+        `📊 *تقرير سداد أقساط (${appData.productName})*\n` +
+        `• إجمالي المبلغ: ${appData.totalDebt} ر.س\n` +
+        `• تم سداده: ${totalPaid} ر.س (${percent}%)\n` +
+        `• المتبقي: ${remaining} ر.س\n` +
+        `• الرابط: ${window.location.href}`;
+
+
+      window.open(
+        `https://api.whatsapp.com/send?text=${encodeURIComponent(
+          text
+        )}`,
+        "_blank"
+      );
+
+    }
+
+
+    /* =========================================================
+       RENDER
+    ========================================================== */
+
+    function render() {
+
+      if (!appData) {
+
+        appData = {
+          ...DEFAULT_APP_DATA
+        };
+
+      }
+
+
+      if (
+        !Array.isArray(
+          appData.payments
+        )
+      ) {
+
+        appData.payments = [];
+
+      }
+
+
+      const totalDebt =
+        Number(
+          appData.totalDebt
+        ) || 0;
+
+
+      const totalPaid =
+        appData.payments.reduce(
+          (acc, p) =>
+            p.type === "paid"
+              ? acc + Number(p.amount || 0)
+              : acc,
+          0
+        );
+
+
+      const remaining =
+        Math.max(
+          0,
+          totalDebt -
+          totalPaid
+        );
+
+
+      const percent =
+        totalDebt > 0
+          ? Math.min(
+              100,
+              Math.round(
+                (totalPaid /
+                  totalDebt) *
+                  100
+              )
+            )
+          : 0;
+
+
+      const paidDays =
+        appData.payments.filter(
+          p =>
+            p.type === "paid"
+        ).length;
+
+
+      const missedDays =
+        appData.payments.filter(
+          p =>
+            p.type === "missed"
+        ).length;
+
+
+      document.getElementById(
+        "displayProductName"
+      ).innerText =
+        appData.productName ||
+        "منتج غير محدد";
+
+
+      document.getElementById(
+        "headerProductTitle"
+      ).innerText =
+        appData.productName ||
+        "متابعة السداد";
+
+
+      document.getElementById(
+        "statTotal"
+      ).innerText =
+        totalDebt;
+
+
+      document.getElementById(
+        "statPaid"
+      ).innerText =
+        totalPaid;
+
+
+      document.getElementById(
+        "statRemaining"
+      ).innerText =
+        `${remaining} ر.س`;
+
+
+      document.getElementById(
+        "statPercent"
+      ).innerText =
+        `${percent}%`;
+
+
+      document.getElementById(
+        "progressBar"
+      ).style.width =
+        `${percent}%`;
+
+
+      document.getElementById(
+        "statPaidDays"
+      ).innerText =
+        `${paidDays} يوم`;
+
+
+      document.getElementById(
+        "statMissedDays"
+      ).innerText =
+        `${missedDays} يوم`;
+
+
+      document.getElementById(
+        "btnDefaultPayText"
+      ).innerText =
+        `+${appData.dailyRate || 1} ر.س`;
+
+
+      document.getElementById(
+        "m25"
+      ).className =
+        percent >= 25
+          ? "text-emerald-600 font-black"
+          : "text-slate-400";
+
+
+      document.getElementById(
+        "m50"
+      ).className =
+        percent >= 50
+          ? "text-emerald-600 font-black"
+          : "text-slate-400";
+
+
+      document.getElementById(
+        "m75"
+      ).className =
+        percent >= 75
+          ? "text-emerald-600 font-black"
+          : "text-slate-400";
+
+
+      document.getElementById(
+        "m100"
+      ).className =
+        percent >= 100
+          ? "text-emerald-600 font-black"
+          : "text-slate-400";
+
+
+      /* STREAK */
+
+      let streak = 0;
+
+
+      for (
+        const p of appData.payments
+      ) {
+
+        if (
+          p.type === "paid"
+        ) {
+
+          streak++;
+
+        } else if (
+          p.type === "excused"
+        ) {
+
+          continue;
+
+        } else {
+
+          break;
+
+        }
+
+      }
+
+
+      document.getElementById(
+        "statStreak"
+      ).innerText =
+        streak;
+
+
+      /* FINISH DATE */
+
+      if (
+        remaining === 0
+      ) {
+
+        document.getElementById(
+          "statFinishDate"
+        ).innerText =
+          "تم السداد! 🎉";
+
+        document.getElementById(
+          "statFinishDate"
+        ).className =
+          "text-base font-black text-emerald-600 mt-1 block";
+
+      } else {
+
+        const daysLeft =
+          Math.ceil(
+            remaining /
+            (Number(
+              appData.dailyRate
+            ) || 1)
+          );
+
+
+        const estDate =
+          new Date();
+
+
+        estDate.setDate(
+          estDate.getDate() +
+          daysLeft
+        );
+
+
+        document.getElementById(
+          "statFinishDate"
+        ).innerText =
+          estDate.toLocaleDateString(
+            "ar-SA",
+            {
+              month: "short",
+              day: "numeric"
+            }
+          );
+
+
+        document.getElementById(
+          "statFinishDate"
+        ).className =
+          "text-base font-black text-indigo-600 mt-1 block";
+
+      }
+
+
+      /* PENDING REQUESTS */
+
+      const pendingSection =
+        document.getElementById(
+          "adminPendingNotifications"
+        );
+
+
+      const pendingList =
+        document.getElementById(
+          "pendingList"
+        );
+
+
+      if (
+        currentRole === "admin" &&
+        pendingRequests.length > 0
+      ) {
+
+        pendingSection.classList.remove(
+          "hidden"
+        );
+
+
+        document.getElementById(
+          "pendingCountBadge"
+        ).innerText =
+          `${pendingRequests.length} طلب`;
+
+
+        pendingList.innerHTML =
+          "";
+
+
+        pendingRequests.forEach(
+          req => {
+
+            const div =
+              document.createElement(
+                "div"
+              );
+
+
+            div.className =
+              "flex items-center justify-between p-3 bg-white rounded-2xl border border-amber-200 text-xs gap-3";
+
+
+            const date =
+              req.createdAt &&
+              req.createdAt.toDate
+                ? req.createdAt
+                    .toDate()
+                    .toLocaleString(
+                      "ar-SA",
+                      {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                      }
+                    )
+                : "الآن";
+
+
+            div.innerHTML = `
+
+              <div class="min-w-0">
+
+                <p class="font-bold text-slate-800">
+                  ${escapeHtml(
+                    req.note ||
+                    "طلب سداد"
+                  )}
+                  (${Number(
+                    req.amount || 0
+                  )} ر.س)
+                </p>
+
+                <p class="text-[10px] text-slate-400 mt-0.5">
+                  ${date}
+                </p>
+
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+
+                <button
+                  onclick="acceptPendingRequest('${req.id}')"
+                  class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 shadow-sm"
+                >
+                  اعتماد ✅
+                </button>
+
+                <button
+                  onclick="rejectPendingRequest('${req.id}')"
+                  class="px-3 py-1.5 bg-slate-100 text-slate-600 rounded-xl font-bold hover:bg-slate-200"
+                >
+                  تجاهل ❌
+                </button>
+
+              </div>
+
+            `;
+
+
+            pendingList.appendChild(
+              div
+            );
+
+          }
+        );
+
+      } else {
+
+        pendingSection.classList.add(
+          "hidden"
+        );
+
+      }
+
+
+      /* HISTORY */
+
+      const list =
+        document.getElementById(
+          "historyListContainer"
+        );
+
+
+      list.innerHTML =
+        "";
+
+
+      let filtered =
+        appData.payments;
+
+
+      if (
+        currentFilter ===
+        "paid"
+      ) {
+
+        filtered =
+          appData.payments.filter(
+            p =>
+              p.type === "paid"
+          );
+
+      }
+
+
+      if (
+        currentFilter ===
+        "missed"
+      ) {
+
+        filtered =
+          appData.payments.filter(
+            p =>
+              p.type === "missed"
+          );
+
+      }
+
+
+      if (
+        currentFilter ===
+        "excused"
+      ) {
+
+        filtered =
+          appData.payments.filter(
+            p =>
+              p.type === "excused"
+          );
+
+      }
+
+
+      if (
+        filtered.length === 0
+      ) {
+
+        list.innerHTML = `
+          <div class="text-center py-8 text-slate-400 text-xs font-medium">
+            لا توجد سجلات حالياً.
+          </div>
+        `;
+
+        return;
+
+      }
+
+
+      filtered.forEach(
+        item => {
+
+          const isPaid =
+            item.type ===
+            "paid";
+
+
+          const isExcused =
+            item.type ===
+            "excused";
+
+
+          const el =
+            document.createElement(
+              "div"
+            );
+
+
+          el.className =
+            "flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100 hover:border-slate-200 transition-all text-xs gap-3";
+
+
+          let iconHtml =
+            `<i class="fa-solid fa-check"></i>`;
+
+
+          let badgeColor =
+            "bg-emerald-100 text-emerald-600";
+
+
+          if (
+            item.type ===
+            "missed"
+          ) {
+
+            iconHtml =
+              `<i class="fa-solid fa-xmark"></i>`;
+
+            badgeColor =
+              "bg-rose-100 text-rose-500";
+
+          } else if (
+            isExcused
+          ) {
+
+            iconHtml =
+              `<i class="fa-solid fa-pause"></i>`;
+
+            badgeColor =
+              "bg-indigo-100 text-indigo-600";
+
+          }
+
+
+          const deleteButton =
+            currentRole === "admin"
+              ? `
+                <button
+                  onclick="deleteRecord('${String(
+                    item.id
+                  )}')"
+                  class="text-slate-400 hover:text-rose-500 p-1 transition-colors no-print"
+                  title="حذف"
+                >
+                  <i class="fa-regular fa-trash-can text-sm"></i>
+                </button>
+              `
+              : "";
+
+
+          el.innerHTML = `
+
+            <div class="flex items-center gap-3 min-w-0">
+
+              <div
+                class="w-9 h-9 rounded-xl flex items-center justify-center font-bold shrink-0 ${badgeColor}"
+              >
+                ${iconHtml}
+              </div>
+
+              <div class="min-w-0">
+
+                <p
+                  class="font-bold text-slate-800 text-[13px] truncate"
+                >
+                  ${escapeHtml(
+                    item.note || ""
+                  )}
+                </p>
+
+                <p class="text-[11px] text-slate-400 mt-0.5">
+                  ${escapeHtml(
+                    item.date || ""
+                  )}
+                </p>
+
+              </div>
+
+            </div>
+
+
+            <div class="flex items-center gap-3 shrink-0">
+
+              <span
+                class="font-black text-sm ${
+                  isPaid
+                    ? "text-emerald-600"
+                    : "text-slate-400"
+                }"
+              >
+                ${
+                  isPaid
+                    ? "+" +
+                      Number(
+                        item.amount || 0
+                      ) +
+                      " ر.س"
+                    : "0 ر.س"
+                }
+              </span>
+
+              ${deleteButton}
+
+            </div>
+
+          `;
+
+
+          list.appendChild(
+            el
+          );
+
+        }
+      );
+
+    }
+
+
+    /* =========================================================
+       HTML ESCAPE
+    ========================================================== */
+
+    function escapeHtml(value) {
+
+      return String(
+        value ?? ""
+      )
+        .replace(
+          /&/g,
+          "&amp;"
+        )
+        .replace(
+          /</g,
+          "&lt;"
+        )
+        .replace(
+          />/g,
+          "&gt;"
+        )
+        .replace(
+          /"/g,
+          "&quot;"
+        )
+        .replace(
+          /'/g,
+          "&#039;"
+        );
+
+    }
+
+
+    /* =========================================================
+       INITIAL UI
+    ========================================================== */
+
+    showLoginScreen();
+
   </script>
+
 </body>
 </html>
