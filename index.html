@@ -387,7 +387,7 @@
           <input type="text" id="benPayNote" placeholder="تم التحويل عبر الراجحي مثلاً" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-normal text-slate-800 focus:outline-none focus:border-indigo-500" />
         </div>
       </div>
-      <button onclick="submitBeneficiaryNotification()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm active:scale-95 transition-all">إرسال الإشعار للمسؤول الآن</button>
+      <button id="btnSubmitBeneficiary" onclick="submitBeneficiaryNotification()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm active:scale-95 transition-all">إرسال الإشعار للمسؤول الآن</button>
     </div>
   </div>
 
@@ -420,7 +420,10 @@
           </button>
         </div>
       </div>
-      <button onclick="saveSettings()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm active:scale-95 transition-all">حفظ التعديلات السحابية</button>
+      <button id="btnSaveSettings" onclick="saveSettings()" class="w-full py-3 text-xs font-bold text-white bg-indigo-600 rounded-xl hover:bg-indigo-700 shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2">
+        <span id="saveSettingsSpinner" class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin hidden"></span>
+        <span id="saveSettingsBtnText">حفظ التعديلات السحابية</span>
+      </button>
     </div>
   </div>
 
@@ -440,6 +443,7 @@
       doc, 
       getDoc, 
       setDoc, 
+      updateDoc,
       collection, 
       onSnapshot, 
       addDoc, 
@@ -483,7 +487,6 @@
     let unsubscribePayments = null;
     let unsubscribeRequests = null;
 
-    // مساعدات الواجهة
     function showToast(message, type = 'success') {
       const toast = document.getElementById('toastNotification');
       const toastText = document.getElementById('toastText');
@@ -534,7 +537,6 @@
       if (loader) loader.classList.add('hidden');
     }
 
-    // Promise Wrapper مع Timeout لمنع التعليق
     function withTimeout(promise, ms = 9000, errorMsg = 'انتهت مهلة استجابة الخادم السحابي') {
       return Promise.race([
         promise,
@@ -733,7 +735,6 @@
       showToast('تم تسجيل الخروج');
     };
 
-    // مراقبة الدخول
     onAuthStateChanged(auth, async (user) => {
       if (user) {
         currentUser = user;
@@ -747,13 +748,11 @@
       }
     });
 
-    // جلب الصلاحية عبر UID حصراً
     async function loadUserDataAndSetupSync(user) {
       showInitialLoader('جاري جلب الصلاحيات والمزامنة السحابية...');
       try {
         const userRef = doc(db, 'users', user.uid);
         
-        // جلب وثيقة المستخدم مع Timeout لحماية التطبيق من التعليق
         const userSnap = await withTimeout(
           getDoc(userRef), 
           8000, 
@@ -764,7 +763,6 @@
           const userData = userSnap.data();
           currentUserRole = userData.role === 'admin' ? 'admin' : 'beneficiary';
         } else {
-          // إذا لم توجد الوثيقة، ننشئها كمستفيد افتراضياً دون تجاوز أي دور موجود
           currentUserRole = 'beneficiary';
           const newDoc = {
             role: 'beneficiary',
@@ -780,8 +778,6 @@
 
         updateHeaderUserUI();
         startRealtimeListeners();
-        
-        // إخفاء الـ Loader فور انتهاء جلب الصلاحية
         hideInitialLoader();
         render();
 
@@ -816,20 +812,30 @@
       }
     }
 
-    // إعداد Real-Time Listeners دون حظر الـ UI
     function startRealtimeListeners() {
       if (unsubscribePlan) unsubscribePlan();
       if (unsubscribePayments) unsubscribePayments();
       if (unsubscribeRequests) unsubscribeRequests();
 
-      // 1. الخطة
+      // 1. مزامنة بيانات الخطة من plan/main
       const planRef = doc(db, 'plan', 'main');
       unsubscribePlan = onSnapshot(planRef, (docSnap) => {
         if (docSnap.exists()) {
-          appPlan = { ...appPlan, ...docSnap.data() };
+          const data = docSnap.data();
+          appPlan = {
+            productName: data.productName || 'سماعة رأس لاسلكية',
+            totalDebt: Number(data.totalDebt) || 200,
+            dailyRate: Number(data.dailyRate) || 1
+          };
           render();
         } else if (currentUserRole === 'admin') {
-          setDoc(planRef, appPlan, { merge: true }).catch(console.error);
+          setDoc(planRef, {
+            productName: appPlan.productName,
+            totalDebt: appPlan.totalDebt,
+            dailyRate: appPlan.dailyRate,
+            updatedAt: serverTimestamp(),
+            updatedBy: currentUser.uid
+          }, { merge: true }).catch(console.error);
         }
       }, (err) => {
         console.error("Plan listener non-blocking error:", err);
@@ -862,7 +868,58 @@
       });
     }
 
-    // عمليات المسؤول
+    // حفظ إعدادات الخطة
+    window.saveSettings = async function() {
+      if (currentUserRole !== 'admin') {
+        showToast('عفواً، هذه العملية مخصصة للمسؤول فقط', 'error');
+        return;
+      }
+
+      const name = document.getElementById('settingProductName').value.trim();
+      const total = parseFloat(document.getElementById('settingTotalDebt').value);
+      const rate = parseFloat(document.getElementById('settingDailyRate').value);
+
+      if (!name || isNaN(total) || total <= 0 || isNaN(rate) || rate <= 0) {
+        showToast('يرجى إدخال بيانات صالحة وكاملة', 'error');
+        return;
+      }
+
+      const btnSave = document.getElementById('btnSaveSettings');
+      const spinner = document.getElementById('saveSettingsSpinner');
+      const btnText = document.getElementById('saveSettingsBtnText');
+
+      btnSave.disabled = true;
+      spinner.classList.remove('hidden');
+      btnText.innerText = 'جاري الحفظ في السحابة...';
+
+      try {
+        const planRef = doc(db, 'plan', 'main');
+        
+        await setDoc(planRef, {
+          productName: name,
+          totalDebt: Number(total),
+          dailyRate: Number(rate),
+          updatedAt: serverTimestamp(),
+          updatedBy: currentUser.uid
+        }, { merge: true });
+
+        appPlan.productName = name;
+        appPlan.totalDebt = Number(total);
+        appPlan.dailyRate = Number(rate);
+
+        render();
+        closeSettingsModal();
+        showToast('تم حفظ التعديلات بنجاح ✓');
+      } catch (err) {
+        console.error("Firestore Write Error (saveSettings):", err);
+        showToast('تعذر حفظ التعديلات. تحقق من صلاحيات Firestore.', 'error');
+      } finally {
+        btnSave.disabled = false;
+        spinner.classList.add('hidden');
+        btnText.innerText = 'حفظ التعديلات السحابية';
+      }
+    };
+
     async function addPaymentEntry(amount, note, type) {
       if (currentUserRole !== 'admin') {
         showToast('عفواً، هذه العملية مخصصة للمسؤول فقط', 'error');
@@ -942,7 +999,6 @@
       }
     };
 
-    // عمليات المستفيد
     window.openBeneficiaryPayModal = function() {
       document.getElementById('benPayAmount').value = appPlan.dailyRate || 1;
       document.getElementById('benPayNote').value = '';
@@ -962,7 +1018,10 @@
         return;
       }
 
+      const btn = document.getElementById('btnSubmitBeneficiary');
+      btn.disabled = true;
       showInitialLoader('جاري إرسال إشعار السداد...');
+      
       try {
         const now = new Date();
         const dateStr = now.toLocaleDateString('ar-SA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -984,10 +1043,11 @@
         console.error("Submit request error:", err);
         hideInitialLoader();
         showToast('تعذر إرسال الإشعار: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
       }
     };
 
-    // اعتماد الطلب (Transaction آمن)
     window.acceptPendingRequest = async function(requestId) {
       if (currentUserRole !== 'admin') return;
       showInitialLoader('جاري اعتماد الطلب وتسجيل الدفعة...');
@@ -1058,7 +1118,6 @@
       }
     };
 
-    // إعدادات الخطة
     window.openSettingsModal = function() {
       if (currentUserRole !== 'admin') return;
       document.getElementById('settingProductName').value = appPlan.productName;
@@ -1069,38 +1128,6 @@
 
     window.closeSettingsModal = function() {
       document.getElementById('settingsModal').classList.add('hidden');
-    };
-
-    window.saveSettings = async function() {
-      if (currentUserRole !== 'admin') return;
-      const name = document.getElementById('settingProductName').value.trim();
-      const total = parseFloat(document.getElementById('settingTotalDebt').value);
-      const rate = parseFloat(document.getElementById('settingDailyRate').value);
-
-      if (!name || isNaN(total) || total <= 0 || isNaN(rate) || rate <= 0) {
-        showToast('يرجى إدخال بيانات صالحة وكاملة', 'error');
-        return;
-      }
-
-      showInitialLoader('جاري حفظ الإعدادات...');
-      try {
-        const planRef = doc(db, 'plan', 'main');
-        await setDoc(planRef, {
-          productName: name,
-          totalDebt: total,
-          dailyRate: rate,
-          updatedAt: serverTimestamp(),
-          updatedBy: currentUser.uid
-        }, { merge: true });
-
-        hideInitialLoader();
-        closeSettingsModal();
-        showToast('تم حفظ وتحديث إعدادات الخطة بنجاح');
-      } catch (err) {
-        console.error("Save settings error:", err);
-        hideInitialLoader();
-        showToast('تعذر حفظ الإعدادات: ' + err.message, 'error');
-      }
     };
 
     window.exportBackupJSON = function() {
